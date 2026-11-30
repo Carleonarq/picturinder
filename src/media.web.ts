@@ -1,0 +1,33 @@
+// Solo para la vista previa en el navegador: fotos de ejemplo, nada se borra de verdad.
+import type { Photo, QueuedOp } from './types';
+
+const DEMO = [
+  require('../demo/demo1.jpg'),
+  require('../demo/demo2.jpg'),
+  require('../demo/demo3.jpg'),
+  require('../demo/demo4.jpg'),
+  require('../demo/demo5.jpg'),
+  require('../demo/demo6.jpg'),
+  require('../demo/demo7.jpg'),
+];
+
+export class PhotoPager {
+  exhausted = false;
+  async next(_size: number): Promise<Photo[]> {
+    this.exhausted = true;
+    return DEMO.map((_, i) => ({ id: String(i), creationTime: i }));
+  }
+}
+
+export async function resolveUri(id: string): Promise<string> {
+  const src = DEMO[Number(id)];
+  return typeof src === 'string' ? src : src.uri ?? src.default ?? String(src);
+}
+
+export async function listAlbumTitles(): Promise<string[]> {
+  return ['Viajes', 'Familia', 'Comida', 'Capturas', 'Trabajo'];
+}
+
+export async function applyOps(_ops: QueuedOp[]): Promise<QueuedOp[]> {
+  return [];
+}

@@ -1,0 +1,58 @@
+# Compila PICTURINDER para Android en GitHub (sin necesitar nada en tu ordenador)
+# y publica el APK en "Releases" para descargarlo desde el móvil.
+name: Compilar APK Android
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # botón "Run workflow" en la pestaña Actions
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Generar el proyecto Android
+        run: npx expo prebuild --platform android --no-install
+        env:
+          CI: 1
+
+      - name: Compilar APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Preparar archivo
+        run: cp android/app/build/outputs/apk/release/app-release.apk PICTURINDER.apk
+
+      - name: Publicar en Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: PICTURINDER (compilación ${{ github.run_number }})
+          body: Descarga **PICTURINDER.apk** desde el móvil e instálalo.
+          files: PICTURINDER.apk
+          make_latest: true

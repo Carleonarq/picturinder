@@ -1,17 +1,25 @@
 {
   "expo": {
-    "name": "picturinder",
+    "name": "PICTURINDER",
     "slug": "picturinder",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "backgroundColor": "#F3EFE6",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F3EFE6"
+    },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.picturinder.app"
     },
     "android": {
+      "package": "com.picturinder.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#F3EFE6",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -20,6 +28,20 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "PICTURINDER necesita acceder a tus fotos para que puedas guardarlas, borrarlas u ordenarlas en grupos.",
+          "savePhotosPermission": "PICTURINDER necesita permiso para guardar tus fotos en grupos (álbumes).",
+          "granularPermissions": [
+            "photo"
+          ]
+        }
+      ],
+      "expo-image",
+      "expo-font"
+    ]
   }
 }
