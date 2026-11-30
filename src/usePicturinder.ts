@@ -6,11 +6,6 @@ import { applyOps, PhotoPager, resolveUri } from './media';
 import { storage } from './storage';
 import type { Action, AlbumRef, Photo, QueuedOp, Status } from './types';
 
-/**
- * Los borrados y movimientos se aplican en cuanto pasa el tiempo de Deshacer.
- * Si se va rápido, se juntan y el sistema pregunta una sola vez (un aviso por lote).
- */
-export const APPLY_EVERY = 1;
 const PAGE = 40;
 const MIN_DECK = 6;
 
@@ -29,6 +24,7 @@ export function usePicturinder(enabled: boolean) {
   const [pending, setPending] = useState<Action | null>(null);
   const [queue, setQueue] = useState<QueuedOp[]>([]);
   const [applying, setApplying] = useState(false);
+  const applyingRef = useRef(false);
   const [lastGroup, setLastGroup] = useState<string | null>(null);
   const [groups, setGroups] = useState<string[]>([]);
   const [album, setAlbumState] = useState<AlbumRef | null>(null);
@@ -103,43 +99,39 @@ export function usePicturinder(enabled: boolean) {
     deck.slice(0, 3).forEach((p) => resolveUri(p.id).catch(() => {}));
   }, [deck]);
 
-  // --- Aplicar cambios en la galería por lotes ---------------------------
-  const applyNow = useCallback(async () => {
-    const ops = queueRef.current;
-    if (ops.length === 0 || applying) return;
-    setApplying(true);
-    try {
-      const failed = await applyOps(ops);
-      const done = new Set(ops);
-      updateQueue((q) => q.filter((op) => !done.has(op)));
-      if (failed.length > 0) {
-        // Las que no se aplicaron vuelven a aparecer la próxima vez.
-        failed.forEach((op) => reviewed.current.delete(op.id));
-        storage.saveReviewed(reviewed.current);
-        Alert.alert(
-          'Algunos cambios no se aplicaron',
-          `${failed.length} foto(s) no se pudieron borrar o mover (¿cancelaste el aviso del sistema?). Volverán a aparecer la próxima vez que abras la app.`,
-        );
+  // --- Aplicar cambios en la galería -------------------------------------
+  // Los grupos se aplican solos. Los borrados esperan en la papelera hasta que
+  // el usuario la vacía (botón de arriba): así el aviso del sistema nunca salta solo.
+  const applyNow = useCallback(
+    async (kind: QueuedOp['kind']) => {
+      const ops = queueRef.current.filter((op) => op.kind === kind);
+      if (ops.length === 0 || applyingRef.current) return;
+      applyingRef.current = true;
+      setApplying(true);
+      try {
+        const failed = await applyOps(ops);
+        const done = new Set(ops.filter((op) => !failed.includes(op)));
+        updateQueue((q) => q.filter((op) => !done.has(op)));
+        if (failed.length > 0 && kind === 'group') {
+          // Los movimientos que no se aplicaron vuelven a aparecer más adelante.
+          updateQueue((q) => q.filter((op) => !failed.includes(op)));
+          failed.forEach((op) => reviewed.current.delete(op.id));
+          storage.saveReviewed(reviewed.current);
+          Alert.alert('No se pudieron mover algunas fotos', `${failed.length} foto(s) no se movieron a su grupo. Volverán a aparecer.`);
+        }
+        // Si se cancela el borrado, las fotos siguen en la papelera para más tarde.
+      } finally {
+        applyingRef.current = false;
+        setApplying(false);
       }
-    } finally {
-      setApplying(false);
-    }
-  }, [applying, updateQueue]);
+    },
+    [updateQueue],
+  );
 
-  const deckDone = deck.length === 0 && exhausted;
+  const groupsQueued = queue.some((op) => op.kind === 'group');
   useEffect(() => {
-    if (!ready || applying || pending) return;
-    if (queue.length >= APPLY_EVERY || (deckDone && queue.length > 0)) applyNow();
-  }, [ready, applying, pending, queue.length, deckDone, applyNow]);
-
-  // Cambios que quedaron sin aplicar la última vez que se cerró la app.
-  const startupApplied = useRef(false);
-  useEffect(() => {
-    if (ready && !startupApplied.current) {
-      startupApplied.current = true;
-      if (queueRef.current.length > 0) applyNow();
-    }
-  }, [ready, applyNow]);
+    if (ready && !pending && groupsQueued) applyNow('group');
+  }, [ready, pending, groupsQueued, applyNow]);
 
   // --- Acciones -----------------------------------------------------------
   const commitPending = useCallback(() => {
@@ -229,15 +221,38 @@ export function usePicturinder(enabled: boolean) {
     [commitPending],
   );
 
+  /** Borra de verdad las fotos de la papelera (el sistema puede pedir confirmación). */
+  const emptyTrash = useCallback(() => {
+    commitPending();
+    applyNow('delete');
+  }, [commitPending, applyNow]);
+
+  /** Saca de la papelera todas las fotos: vuelven a aparecer para decidir otra vez. */
+  const restoreTrash = useCallback(() => {
+    commitPending();
+    const ids = queueRef.current.filter((op) => op.kind === 'delete').map((op) => op.id);
+    updateQueue((q) => q.filter((op) => op.kind !== 'delete'));
+    ids.forEach((id) => reviewed.current.delete(id));
+    storage.saveReviewed(reviewed.current);
+    pager.current = new PhotoPager(album?.id ?? null);
+    setExhausted(false);
+    setDeck([]);
+    setStatus(null);
+  }, [commitPending, updateQueue, album]);
+
+  const trashCount = queue.filter((op) => op.kind === 'delete').length + (pending?.kind === 'delete' ? 1 : 0);
+
   return {
     ready,
+    trashCount,
+    emptyTrash,
+    restoreTrash,
     album,
     chooseAlbum,
     deck,
     exhausted,
     status,
     canUndo: pending !== null,
-    queued: queue.length,
     applying,
     lastGroup,
     groups,
@@ -245,7 +260,6 @@ export function usePicturinder(enabled: boolean) {
     remove,
     addToGroup,
     undo,
-    applyNow,
     restart,
   };
 }

@@ -116,6 +116,19 @@ function Swiper() {
       { text: 'Empezar', onPress: app.restart },
     ]);
 
+  const confirmTrash = () => {
+    const n = app.trashCount;
+    Alert.alert(
+      n === 1 ? '¿Eliminar 1 foto?' : `¿Eliminar ${n} fotos?`,
+      'Se borrarán de la galería del móvil. Si prefieres, puedes recuperarlas para decidir otra vez.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Recuperarlas', onPress: app.restoreTrash },
+        { text: 'Eliminar', style: 'destructive', onPress: app.emptyTrash },
+      ],
+    );
+  };
+
   return (
     <View style={{ flex: 1 }}>
       <View style={styles.header}>
@@ -130,6 +143,14 @@ function Swiper() {
             <Glyph name="down" size={20} />
           </View>
         </Pressable>
+        {app.trashCount > 0 && (
+          <Pressable onPress={confirmTrash} hitSlop={8} style={styles.trashBtn} accessibilityLabel={`Papelera: ${app.trashCount} fotos para borrar`}>
+            {app.applying ? <ActivityIndicator size="small" color={colors.ink} /> : <Glyph name="trash" size={20} />}
+            <Txt weight="heavy" style={styles.trashCount}>
+              {app.trashCount}
+            </Txt>
+          </Pressable>
+        )}
         <Pressable onPress={() => setChoosingAlbum(true)} hitSlop={8} style={styles.headerBtn} accessibilityLabel="Cambiar de carpeta">
           <Glyph name="folder" size={22} />
         </Pressable>
@@ -232,6 +253,18 @@ const styles = StyleSheet.create({
   albumLabel: { fontSize: 12, color: colors.muted, textTransform: 'uppercase', letterSpacing: 1 },
   albumRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   logo: { fontSize: 22, letterSpacing: -0.9, flexShrink: 1 },
+  trashBtn: {
+    height: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    borderRadius: 21,
+    borderWidth: BORDER,
+    borderColor: colors.ink,
+    backgroundColor: colors.delete,
+  },
+  trashCount: { fontSize: 17 },
   headerBtn: {
     width: 42,
     height: 42,
