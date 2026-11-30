@@ -11,6 +11,7 @@ import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, View } from '
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
+import { AlbumPicker } from './src/AlbumPicker';
 import { GroupPicker } from './src/GroupPicker';
 import { LastActionBar } from './src/LastActionBar';
 import { usePhotoPermission } from './src/permissions';
@@ -85,6 +86,7 @@ function Swiper() {
   const app = usePicturinder(true);
   const card = useRef<SwipeCardHandle>(null);
   const [picking, setPicking] = useState<Photo | null>(null);
+  const [choosingAlbum, setChoosingAlbum] = useState(false);
   const current = app.deck[0];
 
   const onSwipe = (dir: SwipeDirection) => {
@@ -108,9 +110,17 @@ function Swiper() {
   return (
     <View style={{ flex: 1 }}>
       <View style={styles.header}>
-        <Txt weight="heavy" style={styles.logo}>
-          Picturinder
-        </Txt>
+        <Pressable onPress={() => setChoosingAlbum(true)} style={styles.albumBtn} hitSlop={8} accessibilityRole="button" accessibilityLabel="Cambiar de álbum">
+          <Txt weight="bold" style={styles.albumLabel}>
+            Álbum
+          </Txt>
+          <View style={styles.albumRow}>
+            <Txt weight="heavy" style={styles.logo} numberOfLines={1}>
+              {app.album?.title ?? 'Todas las fotos'}
+            </Txt>
+            <Glyph name="down" size={20} />
+          </View>
+        </Pressable>
         {app.queued > 0 && (
           <Pressable style={styles.queue} onPress={app.applyNow} disabled={app.applying}>
             {app.applying ? (
@@ -136,8 +146,13 @@ function Swiper() {
             <Txt weight="heavy" style={styles.doneTitle}>
               ¡Listo!
             </Txt>
-            <Txt style={styles.subtitle}>Has revisado todas tus fotos.</Txt>
-            <Pill label="Empezar de nuevo" glyph="reset" onPress={confirmRestart} />
+            <Txt style={styles.subtitle}>
+              {app.album ? `Has revisado todo «${app.album.title}».` : 'Has revisado todas tus fotos.'}
+            </Txt>
+            <View style={{ gap: 10, alignSelf: 'stretch' }}>
+              <Pill label="Cambiar de álbum" glyph="down" onPress={() => setChoosingAlbum(true)} />
+              <Pill label="Empezar de nuevo" glyph="reset" onPress={confirmRestart} />
+            </View>
           </View>
         ) : (
           <>
@@ -166,6 +181,16 @@ function Swiper() {
         />
         <ActionButton {...ACTIONS.keep} size={72} disabled={!current} onPress={() => card.current?.swipe('right')} />
       </View>
+
+      <AlbumPicker
+        visible={choosingAlbum}
+        current={app.album}
+        onCancel={() => setChoosingAlbum(false)}
+        onPick={(album) => {
+          setChoosingAlbum(false);
+          if ((album?.id ?? null) !== (app.album?.id ?? null)) app.chooseAlbum(album);
+        }}
+      />
 
       <GroupPicker
         visible={picking !== null}
@@ -203,7 +228,10 @@ const styles = StyleSheet.create({
   note: { fontSize: 15, lineHeight: 21, textAlign: 'center' },
 
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingVertical: 8 },
-  logo: { fontSize: 28, letterSpacing: -1.2, flex: 1 },
+  albumBtn: { flex: 1, minWidth: 0 },
+  albumLabel: { fontSize: 12, color: colors.muted, textTransform: 'uppercase', letterSpacing: 1 },
+  albumRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  logo: { fontSize: 26, letterSpacing: -1.1, flexShrink: 1 },
   headerBtn: {
     width: 42,
     height: 42,

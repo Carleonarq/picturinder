@@ -23,3 +23,6 @@ export type Status = Action | { kind: 'undo'; at: number } | { kind: 'applied'; 
 
 /** Operación sobre la galería pendiente de aplicar (se aplican en lotes). */
 export type QueuedOp = { kind: 'delete'; id: string } | { kind: 'group'; id: string; group: string };
+
+/** Álbum que se está revisando (null = todas las fotos). */
+export type AlbumRef = { id: string; title: string };

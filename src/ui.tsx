@@ -106,8 +106,8 @@ const styles = StyleSheet.create({
 
 /** Cada acción tiene su color, su glifo y su nombre, iguales en toda la app. */
 export const ACTIONS = {
-  keep: { color: colors.keep, glyph: 'check', label: 'Guardar' },
-  delete: { color: colors.delete, glyph: 'x', label: 'Borrar' },
+  keep: { color: colors.keep, glyph: 'right', label: 'Guardar' },
+  delete: { color: colors.delete, glyph: 'left', label: 'Borrar' },
   group: { color: colors.group, glyph: 'down', label: 'Grupo' },
   again: { color: colors.again, glyph: 'up', label: 'Último grupo' },
 } as const satisfies Record<string, { color: string; glyph: GlyphName; label: string }>;

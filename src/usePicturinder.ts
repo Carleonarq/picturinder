@@ -4,7 +4,7 @@ import { Alert } from 'react-native';
 import { UNDO_MS } from './LastActionBar';
 import { applyOps, PhotoPager, resolveUri } from './media';
 import { storage } from './storage';
-import type { Action, Photo, QueuedOp, Status } from './types';
+import type { Action, AlbumRef, Photo, QueuedOp, Status } from './types';
 
 /** Borrados/movimientos que se acumulan antes de aplicarlos (un aviso del sistema por lote). */
 export const APPLY_EVERY = 10;
@@ -21,6 +21,8 @@ export function usePicturinder(enabled: boolean) {
   const [applying, setApplying] = useState(false);
   const [lastGroup, setLastGroup] = useState<string | null>(null);
   const [groups, setGroups] = useState<string[]>([]);
+  const [album, setAlbumState] = useState<AlbumRef | null>(null);
+  const [loadTick, setLoadTick] = useState(0);
 
   const reviewed = useRef(new Set<string>());
   const pager = useRef(new PhotoPager());
@@ -39,12 +41,15 @@ export function usePicturinder(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
     (async () => {
-      const [rev, q, lg, gs] = await Promise.all([
+      const [rev, q, lg, gs, al] = await Promise.all([
         storage.loadReviewed(),
         storage.loadQueue(),
         storage.loadLastGroup(),
         storage.loadGroups(),
+        storage.loadAlbum(),
       ]);
+      setAlbumState(al);
+      pager.current = new PhotoPager(al?.id ?? null);
       reviewed.current = new Set(rev);
       queueRef.current = q;
       setQueue(q);
@@ -57,13 +62,15 @@ export function usePicturinder(enabled: boolean) {
   const loadMore = useCallback(async () => {
     if (loading.current || pager.current.exhausted) return;
     loading.current = true;
+    const p = pager.current;
     try {
       // Saltamos las ya revisadas; seguimos pidiendo hasta tener algo o agotar la galería.
       let added: Photo[] = [];
       while (added.length === 0 && !pager.current.exhausted) {
-        const page = await pager.current.next(PAGE);
-        added = page.filter((p) => !reviewed.current.has(p.id));
+        const page = await p.next(PAGE);
+        added = page.filter((ph) => !reviewed.current.has(ph.id));
       }
+      if (p !== pager.current) return; // se cambió de álbum mientras cargaba
       setDeck((d) => {
         const ids = new Set(d.map((p) => p.id));
         return [...d, ...added.filter((p) => !ids.has(p.id))];
@@ -73,12 +80,13 @@ export function usePicturinder(enabled: boolean) {
     } finally {
       loading.current = false;
       setExhausted(pager.current.exhausted);
+      setLoadTick((t) => t + 1);
     }
   }, []);
 
   useEffect(() => {
     if (ready && deck.length < MIN_DECK && !exhausted) loadMore();
-  }, [ready, deck.length, exhausted, loadMore]);
+  }, [ready, deck.length, exhausted, loadMore, loadTick]);
 
   // Precarga de las siguientes fotos para que el cambio sea instantáneo.
   useEffect(() => {
@@ -193,14 +201,30 @@ export function usePicturinder(enabled: boolean) {
     const queued = new Set(queueRef.current.map((op) => op.id));
     reviewed.current = new Set([...reviewed.current].filter((id) => queued.has(id)));
     storage.saveReviewed(reviewed.current);
-    pager.current = new PhotoPager();
+    pager.current = new PhotoPager(album?.id ?? null);
     setExhausted(false);
     setDeck([]);
     setStatus(null);
-  }, [commitPending]);
+  }, [commitPending, album]);
+
+  /** Cambia el álbum que se revisa (null = todas las fotos). */
+  const chooseAlbum = useCallback(
+    (next: AlbumRef | null) => {
+      commitPending();
+      setAlbumState(next);
+      storage.saveAlbum(next);
+      pager.current = new PhotoPager(next?.id ?? null);
+      setExhausted(false);
+      setDeck([]);
+      setStatus(null);
+    },
+    [commitPending],
+  );
 
   return {
     ready,
+    album,
+    chooseAlbum,
     deck,
     exhausted,
     status,

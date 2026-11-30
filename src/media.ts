@@ -1,6 +1,6 @@
 import { Album, AlbumType, Asset, AssetField, MediaType, Query } from 'expo-media-library';
 
-import type { Photo, QueuedOp } from './types';
+import type { AlbumRef, Photo, QueuedOp } from './types';
 
 /**
  * Lee la galería de la más reciente a la más antigua, por páginas.
@@ -13,11 +13,15 @@ export class PhotoPager {
   private seenAtCursor = 0;
   exhausted = false;
 
+  /** Sin álbum: todas las fotos del móvil. */
+  constructor(private albumId: string | null = null) {}
+
   async next(size: number): Promise<Photo[]> {
     if (this.exhausted) return [];
     let query = new Query()
       .eq(AssetField.MEDIA_TYPE, MediaType.IMAGE)
       .orderBy({ key: AssetField.CREATION_TIME, ascending: false });
+    if (this.albumId) query = query.album(new Album(this.albumId));
     if (this.cursor !== null) query = query.lte(AssetField.CREATION_TIME, this.cursor);
     const limit = size + this.seenAtCursor;
     const rows = await query.limit(limit).exeForMetadata();
@@ -55,6 +59,15 @@ export function resolveUri(id: string): Promise<string> {
     uriCache.set(id, uri);
   }
   return uri;
+}
+
+/** Álbumes del móvil con su número de elementos, de más a menos. */
+export async function listAlbums(): Promise<(AlbumRef & { count: number })[]> {
+  const albums = (await Album.getAlbumsMetadata()).filter((a) => a.type !== AlbumType.SMART_ALBUM && a.title);
+  const counted = await Promise.all(
+    albums.map(async (a) => ({ id: a.id, title: a.title, count: await new Album(a.id).getAssetCount().catch(() => 0) })),
+  );
+  return counted.filter((a) => a.count > 0).sort((a, b) => b.count - a.count);
 }
 
 /** Nombres de los álbumes del móvil (sin los automáticos de iOS). */

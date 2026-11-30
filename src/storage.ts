@@ -1,12 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import type { QueuedOp } from './types';
+import type { AlbumRef, QueuedOp } from './types';
 
 const KEYS = {
   reviewed: 'picturinder.reviewed',
   queue: 'picturinder.queue',
   lastGroup: 'picturinder.lastGroup',
   groups: 'picturinder.groups',
+  album: 'picturinder.album',
 } as const;
 
 async function readJson<T>(key: string, fallback: T): Promise<T> {
@@ -37,4 +38,8 @@ export const storage = {
   /** Grupos usados desde la app, del más reciente al más antiguo. */
   loadGroups: () => readJson<string[]>(KEYS.groups, []),
   saveGroups: (groups: string[]) => writeJson(KEYS.groups, groups),
+
+  /** Álbum que se está revisando (null = todas las fotos). */
+  loadAlbum: () => readJson<AlbumRef | null>(KEYS.album, null),
+  saveAlbum: (album: AlbumRef | null) => writeJson(KEYS.album, album),
 };
