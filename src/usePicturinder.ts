@@ -6,8 +6,11 @@ import { applyOps, PhotoPager, resolveUri } from './media';
 import { storage } from './storage';
 import type { Action, AlbumRef, Photo, QueuedOp, Status } from './types';
 
-/** Borrados/movimientos que se acumulan antes de aplicarlos (un aviso del sistema por lote). */
-export const APPLY_EVERY = 10;
+/**
+ * Los borrados y movimientos se aplican en cuanto pasa el tiempo de Deshacer.
+ * Si se va rápido, se juntan y el sistema pregunta una sola vez (un aviso por lote).
+ */
+export const APPLY_EVERY = 1;
 const PAGE = 40;
 const MIN_DECK = 6;
 

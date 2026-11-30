@@ -130,17 +130,6 @@ function Swiper() {
             <Glyph name="down" size={20} />
           </View>
         </Pressable>
-        {app.queued > 0 && (
-          <Pressable style={styles.queue} onPress={app.applyNow} disabled={app.applying}>
-            {app.applying ? (
-              <ActivityIndicator size="small" color={colors.ink} />
-            ) : (
-              <Txt weight="heavy" style={{ fontSize: 14 }}>
-                Aplicar {app.queued}
-              </Txt>
-            )}
-          </Pressable>
-        )}
         <Pressable onPress={() => setChoosingAlbum(true)} hitSlop={8} style={styles.headerBtn} accessibilityLabel="Cambiar de carpeta">
           <Glyph name="folder" size={22} />
         </Pressable>
@@ -249,16 +238,6 @@ const styles = StyleSheet.create({
     borderRadius: 21,
     borderWidth: BORDER,
     borderColor: colors.ink,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  queue: {
-    height: 42,
-    paddingHorizontal: 16,
-    borderRadius: 21,
-    borderWidth: BORDER,
-    borderColor: colors.ink,
-    backgroundColor: colors.yellow,
     alignItems: 'center',
     justifyContent: 'center',
   },
