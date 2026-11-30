@@ -4,7 +4,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { BORDER, colors, fonts } from './theme';
 
-export type GlyphName = 'x' | 'check' | 'down' | 'up' | 'left' | 'right' | 'undo' | 'reset' | 'smile' | 'star';
+export type GlyphName = 'x' | 'check' | 'down' | 'up' | 'left' | 'right' | 'undo' | 'reset' | 'smile' | 'star' | 'folder';
 
 /** Glifos negros y gruesos, dibujados sobre una cuadrícula de 48. */
 const paths: Record<Exclude<GlyphName, 'smile'>, string> = {
@@ -17,6 +17,7 @@ const paths: Record<Exclude<GlyphName, 'smile'>, string> = {
   undo: 'M12 18 H30 A10 10 0 0 1 30 38 H16 M19 9 L10 18 L19 27',
   reset: 'M38 24 A14 14 0 1 1 33 13 M34 4 V14 H24',
   star: 'M24 4 V44 M6.7 14 L41.3 34 M6.7 34 L41.3 14',
+  folder: 'M6 12 H19 L23 17 H42 V38 H6 Z',
 };
 
 export function Glyph({ name, size = 28, color = colors.ink }: { name: GlyphName; size?: number; color?: string }) {

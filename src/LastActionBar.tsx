@@ -45,13 +45,7 @@ export function LastActionBar({ status, canUndo, onUndo }: Props) {
 
   const barStyle = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
 
-  if (!status) {
-    return (
-      <View style={styles.bar}>
-        <Txt style={{ color: colors.muted, flex: 1, textAlign: 'center' }}>Desliza la foto para decidir</Txt>
-      </View>
-    );
-  }
+  if (!status) return null;
 
   const { glyph, text, color } = describe(status);
   return (

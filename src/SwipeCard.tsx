@@ -26,6 +26,8 @@ type Props = {
   photo: Photo;
   /** Nombre del último grupo, para la etiqueta de "arriba". */
   upLabel: string | null;
+  /** Giro de reposo de la tarjeta, en grados (se alterna de una foto a otra). */
+  tilt?: number;
   onSwipe: (dir: SwipeDirection) => void;
   ref?: Ref<SwipeCardHandle>;
 };
@@ -60,11 +62,16 @@ export function PhotoView({ photo }: { photo: Photo }) {
   );
 }
 
-export function SwipeCard({ photo, upLabel, onSwipe, ref }: Props) {
+export function SwipeCard({ photo, upLabel, onSwipe, ref, tilt = 0 }: Props) {
   const { width, height } = useWindowDimensions();
   const tx = useSharedValue(0);
   const ty = useSharedValue(0);
   const gone = useSharedValue(false);
+  // Al aparecer, la tarjeta "sale" de la de atrás: viene con el giro contrario y un poco más pequeña.
+  const enter = useSharedValue(1);
+  useEffect(() => {
+    enter.value = withSpring(0, { damping: 16, stiffness: 180 });
+  }, [enter]);
 
   const fling = (dir: SwipeDirection) => {
     'worklet';
@@ -123,7 +130,8 @@ export function SwipeCard({ photo, upLabel, onSwipe, ref }: Props) {
     transform: [
       { translateX: tx.value },
       { translateY: ty.value },
-      { rotate: `${interpolate(tx.value, [-width, width], [-12, 12])}deg` },
+      { rotate: `${tilt * (1 - 2 * enter.value) + interpolate(tx.value, [-width, width], [-12, 12])}deg` },
+      { scale: 1 - enter.value * 0.05 },
     ],
   }));
 

@@ -6,7 +6,7 @@ import {
 } from '@expo-google-fonts/inter-tight';
 import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -15,7 +15,7 @@ import { AlbumPicker } from './src/AlbumPicker';
 import { GroupPicker } from './src/GroupPicker';
 import { LastActionBar } from './src/LastActionBar';
 import { usePhotoPermission } from './src/permissions';
-import { PhotoView, SwipeCard, type SwipeCardHandle } from './src/SwipeCard';
+import { SwipeCard, type SwipeCardHandle } from './src/SwipeCard';
 import { BORDER, colors } from './src/theme';
 import type { Photo, SwipeDirection } from './src/types';
 import { ACTIONS, Dot, Glyph, Pill, Txt, type GlyphName } from './src/ui';
@@ -89,6 +89,15 @@ function Swiper() {
   const [choosingAlbum, setChoosingAlbum] = useState(false);
   const current = app.deck[0];
 
+  // Cada foto nueva se inclina hacia el lado contrario que la anterior y la tarjeta de
+  // atrás al revés: parece que la de atrás pasa delante (alternancia de tarjetas).
+  const [turn, setTurn] = useState(0);
+  useEffect(() => {
+    if (current) setTurn((t) => t + 1);
+  }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const TILT = 2.5;
+  const frontTilt = turn % 2 ? TILT : -TILT;
+
   const onSwipe = (dir: SwipeDirection) => {
     if (!current) return;
     Haptics.selectionAsync().catch(() => {});
@@ -132,6 +141,9 @@ function Swiper() {
             )}
           </Pressable>
         )}
+        <Pressable onPress={() => setChoosingAlbum(true)} hitSlop={8} style={styles.headerBtn} accessibilityLabel="Cambiar de carpeta">
+          <Glyph name="folder" size={22} />
+        </Pressable>
         <Pressable onPress={confirmRestart} hitSlop={12} style={styles.headerBtn}>
           <Glyph name="reset" size={22} />
         </Pressable>
@@ -156,18 +168,17 @@ function Swiper() {
           </View>
         ) : (
           <>
-            <View style={styles.under} />
-            {app.deck[1] && (
-              <View style={styles.next}>
-                <PhotoView photo={app.deck[1]} />
-              </View>
-            )}
-            <SwipeCard key={current.id} ref={card} photo={current} upLabel={app.lastGroup} onSwipe={onSwipe} />
+            {/* Tarjeta amarilla de atrás, inclinada al revés que la foto */}
+            <View style={[styles.under, { transform: [{ rotate: `${-frontTilt}deg` }] }]} />
+            <SwipeCard key={current.id} ref={card} photo={current} upLabel={app.lastGroup} onSwipe={onSwipe} tilt={frontTilt} />
+            {/* Qué pasó con la última foto + Deshacer, flotando sobre la foto */}
+            <View style={styles.statusFloat} pointerEvents="box-none">
+              <LastActionBar status={app.status} canUndo={app.canUndo} onUndo={app.undo} />
+            </View>
           </>
         )}
       </View>
 
-      <LastActionBar status={app.status} canUndo={app.canUndo} onUndo={app.undo} />
 
       <View style={styles.buttons}>
         <ActionButton {...ACTIONS.delete} size={72} disabled={!current} onPress={() => card.current?.swipe('left')} />
@@ -231,7 +242,7 @@ const styles = StyleSheet.create({
   albumBtn: { flex: 1, minWidth: 0 },
   albumLabel: { fontSize: 12, color: colors.muted, textTransform: 'uppercase', letterSpacing: 1 },
   albumRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  logo: { fontSize: 26, letterSpacing: -1.1, flexShrink: 1 },
+  logo: { fontSize: 22, letterSpacing: -0.9, flexShrink: 1 },
   headerBtn: {
     width: 42,
     height: 42,
@@ -256,27 +267,16 @@ const styles = StyleSheet.create({
   // Tarjeta amarilla de fondo, como una pila de fotos
   under: {
     position: 'absolute',
-    top: 10,
-    left: 6,
-    right: 6,
-    bottom: -8,
-    borderRadius: 28,
-    backgroundColor: colors.yellow,
-    borderWidth: BORDER,
-    borderColor: colors.ink,
-    transform: [{ rotate: '3deg' }],
-  },
-  next: {
-    position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
     borderRadius: 28,
-    overflow: 'hidden',
+    backgroundColor: colors.yellow,
     borderWidth: BORDER,
     borderColor: colors.ink,
   },
+  statusFloat: { position: 'absolute', left: -8, right: -8, bottom: 14 },
   done: { alignItems: 'center', gap: 6 },
   doneTitle: { fontSize: 48, letterSpacing: -2, marginTop: 16 },
 
