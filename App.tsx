@@ -40,6 +40,7 @@ function Root() {
   if (permission.granted) return <Swiper />;
   return (
     <Welcome
+      note={permission.canAskAgain ? undefined : 'El acceso a las fotos está desactivado. En Ajustes, entra en Permisos → Fotos y vídeos y elige «Permitir todo».'}
       buttonLabel={permission.canAskAgain ? 'Dar acceso a mis fotos' : 'Abrir ajustes'}
       onPress={() => (permission.canAskAgain ? requestPermission() : Linking.openSettings())}
     />
@@ -47,7 +48,7 @@ function Root() {
 }
 
 /** Bienvenida: el nombre en grande y los cuatro gestos. */
-function Welcome({ buttonLabel, onPress }: { buttonLabel: string; onPress: () => void }) {
+function Welcome({ buttonLabel, onPress, note }: { buttonLabel: string; onPress: () => void; note?: string }) {
   const items: { glyph: GlyphName; color: string; label: string }[] = [
     { glyph: 'left', color: ACTIONS.delete.color, label: 'Borrar' },
     { glyph: 'right', color: ACTIONS.keep.color, label: 'Guardar' },
@@ -72,7 +73,10 @@ function Welcome({ buttonLabel, onPress }: { buttonLabel: string; onPress: () =>
           </View>
         ))}
       </View>
-      <Pill label={buttonLabel} onPress={onPress} style={{ alignSelf: 'stretch' }} />
+      <View style={{ gap: 12 }}>
+        {note && <Txt style={styles.note}>{note}</Txt>}
+        <Pill label={buttonLabel} onPress={onPress} style={{ alignSelf: 'stretch' }} />
+      </View>
     </View>
   );
 }
@@ -196,6 +200,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 22 },
   gridItem: { width: '48%', alignItems: 'center', gap: 10 },
   gridLabel: { fontSize: 18 },
+  note: { fontSize: 15, lineHeight: 21, textAlign: 'center' },
 
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingVertical: 8 },
   logo: { fontSize: 28, letterSpacing: -1.2, flex: 1 },
