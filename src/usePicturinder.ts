@@ -15,7 +15,14 @@ export function usePicturinder(enabled: boolean) {
   const [ready, setReady] = useState(false);
   const [deck, setDeck] = useState<Photo[]>([]);
   const [exhausted, setExhausted] = useState(false);
-  const [status, setStatus] = useState<Status | null>(null);
+  const [status, setStatusRaw] = useState<Status | null>(null);
+  const statusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** El aviso flotante se muestra y se quita solo a los UNDO_MS. */
+  const setStatus = useCallback((s: Status | null) => {
+    if (statusTimer.current) clearTimeout(statusTimer.current);
+    setStatusRaw(s);
+    if (s) statusTimer.current = setTimeout(() => setStatusRaw(null), UNDO_MS);
+  }, []);
   const [pending, setPending] = useState<Action | null>(null);
   const [queue, setQueue] = useState<QueuedOp[]>([]);
   const [applying, setApplying] = useState(false);
@@ -111,8 +118,6 @@ export function usePicturinder(enabled: boolean) {
           `${failed.length} foto(s) no se pudieron borrar o mover (¿cancelaste el aviso del sistema?). Volverán a aparecer la próxima vez que abras la app.`,
         );
       }
-      const ok = ops.length - failed.length;
-      if (ok > 0) setStatus({ kind: 'applied', count: ok, at: Date.now() });
     } finally {
       setApplying(false);
     }

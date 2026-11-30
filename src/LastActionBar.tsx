@@ -6,7 +6,8 @@ import { BORDER, colors } from './theme';
 import type { Status } from './types';
 import { ACTIONS, Glyph, Txt, type GlyphName } from './ui';
 
-export const UNDO_MS = 5000;
+/** Tiempo para deshacer; después el aviso desaparece. */
+export const UNDO_MS = 3000;
 
 function describe(status: Status): { glyph: GlyphName; text: string; color: string } {
   switch (status.kind) {
