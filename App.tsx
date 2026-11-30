@@ -7,11 +7,11 @@ import {
 import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, BackHandler, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
-import { AlbumPicker } from './src/AlbumPicker';
+import { AlbumHome } from './src/AlbumPicker';
 import { GroupPicker } from './src/GroupPicker';
 import { LastActionBar } from './src/LastActionBar';
 import { usePhotoPermission } from './src/permissions';
@@ -86,7 +86,17 @@ function Swiper() {
   const app = usePicturinder(true);
   const card = useRef<SwipeCardHandle>(null);
   const [picking, setPicking] = useState<Photo | null>(null);
-  const [choosingAlbum, setChoosingAlbum] = useState(false);
+  // Al abrir la app se empieza en la pantalla de inicio, eligiendo carpeta.
+  const [home, setHome] = useState(true);
+  // El botón "atrás" de Android vuelve a la pantalla de inicio en vez de cerrar la app.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (home) return false;
+      setHome(true);
+      return true;
+    });
+    return () => sub.remove();
+  }, [home]);
   const current = app.deck[0];
 
   // Cada foto nueva se inclina hacia el lado contrario que la anterior y la tarjeta de
@@ -129,10 +139,24 @@ function Swiper() {
     );
   };
 
+  if (home) {
+    return (
+      <AlbumHome
+        current={app.album}
+        trashCount={app.trashCount}
+        onTrash={confirmTrash}
+        onPick={(album) => {
+          if ((album?.id ?? null) !== (app.album?.id ?? null)) app.chooseAlbum(album);
+          setHome(false);
+        }}
+      />
+    );
+  }
+
   return (
     <View style={{ flex: 1 }}>
       <View style={styles.header}>
-        <Pressable onPress={() => setChoosingAlbum(true)} style={styles.albumBtn} hitSlop={8} accessibilityRole="button" accessibilityLabel="Cambiar de álbum">
+        <Pressable onPress={() => setHome(true)} style={styles.albumBtn} hitSlop={8} accessibilityRole="button" accessibilityLabel="Cambiar de álbum">
           <Txt weight="bold" style={styles.albumLabel}>
             Álbum
           </Txt>
@@ -151,7 +175,7 @@ function Swiper() {
             </Txt>
           </Pressable>
         )}
-        <Pressable onPress={() => setChoosingAlbum(true)} hitSlop={8} style={styles.headerBtn} accessibilityLabel="Cambiar de carpeta">
+        <Pressable onPress={() => setHome(true)} hitSlop={8} style={styles.headerBtn} accessibilityLabel="Cambiar de carpeta">
           <Glyph name="folder" size={22} />
         </Pressable>
         <Pressable onPress={confirmRestart} hitSlop={12} style={styles.headerBtn}>
@@ -172,7 +196,7 @@ function Swiper() {
               {app.album ? `Has revisado todo «${app.album.title}».` : 'Has revisado todas tus fotos.'}
             </Txt>
             <View style={{ gap: 10, alignSelf: 'stretch' }}>
-              <Pill label="Cambiar de álbum" glyph="down" onPress={() => setChoosingAlbum(true)} />
+              <Pill label="Cambiar de álbum" glyph="down" onPress={() => setHome(true)} />
               <Pill label="Empezar de nuevo" glyph="reset" onPress={confirmRestart} />
             </View>
           </View>
@@ -203,15 +227,6 @@ function Swiper() {
         <ActionButton {...ACTIONS.keep} size={72} disabled={!current} onPress={() => card.current?.swipe('right')} />
       </View>
 
-      <AlbumPicker
-        visible={choosingAlbum}
-        current={app.album}
-        onCancel={() => setChoosingAlbum(false)}
-        onPick={(album) => {
-          setChoosingAlbum(false);
-          if ((album?.id ?? null) !== (app.album?.id ?? null)) app.chooseAlbum(album);
-        }}
-      />
 
       <GroupPicker
         visible={picking !== null}

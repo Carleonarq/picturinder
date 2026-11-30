@@ -61,13 +61,48 @@ export function resolveUri(id: string): Promise<string> {
   return uri;
 }
 
-/** Álbumes del móvil con su número de elementos, de más a menos. */
+/** Hace `fn` sobre cada elemento, como mucho `n` a la vez (para no saturar el móvil). */
+async function mapLimit<T, R>(items: T[], n: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, worker));
+  return out;
+}
+
+/**
+ * Carpetas del móvil que tienen fotos, con su número de elementos, de más a menos.
+ * Ojo: en Android, getAlbumsMetadata devuelve una fila POR ARCHIVO, así que hay que
+ * quitar los repetidos antes de hacer nada más.
+ */
 export async function listAlbums(): Promise<(AlbumRef & { count: number })[]> {
-  const albums = (await Album.getAlbumsMetadata()).filter((a) => a.type !== AlbumType.SMART_ALBUM && a.title);
-  const counted = await Promise.all(
-    albums.map(async (a) => ({ id: a.id, title: a.title, count: await new Album(a.id).getAssetCount().catch(() => 0) })),
-  );
-  return counted.filter((a) => a.count > 0).sort((a, b) => b.count - a.count);
+  const unique = new Map<string, string>();
+  for (const a of await Album.getAlbumsMetadata()) {
+    if (a.type === AlbumType.SMART_ALBUM || !a.id || unique.has(a.id)) continue;
+    unique.set(a.id, a.title || 'Sin nombre');
+  }
+  const albums = await mapLimit([...unique], 6, async ([id, title]) => {
+    const album = new Album(id);
+    // ¿Tiene al menos una foto? (descarta carpetas de documentos, audio...)
+    const hasPhoto = await new Query()
+      .eq(AssetField.MEDIA_TYPE, MediaType.IMAGE)
+      .album(album)
+      .limit(1)
+      .exeForMetadata()
+      .then((r) => r.length > 0)
+      .catch(() => false);
+    const count = hasPhoto ? await album.getAssetCount().catch(() => 0) : 0;
+    return { id, title, count, hasPhoto };
+  });
+  return albums
+    .filter((a) => a.hasPhoto)
+    .map(({ id, title, count }) => ({ id, title, count }))
+    .sort((a, b) => b.count - a.count);
 }
 
 /** Nombres de los álbumes del móvil (sin los automáticos de iOS). */
