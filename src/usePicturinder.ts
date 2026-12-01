@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
 
+import { showDialog } from './dialog';
 import { UNDO_MS } from './LastActionBar';
 import { applyOps, PhotoPager, resolveUri } from './media';
 import { storage } from './storage';
+import { colors } from './theme';
 import type { Action, AlbumRef, Photo, QueuedOp, Status } from './types';
 
 const PAGE = 40;
@@ -82,7 +83,7 @@ export function usePicturinder(enabled: boolean) {
         return [...d, ...added.filter((p) => !ids.has(p.id))];
       });
     } catch (e) {
-      Alert.alert('No se pudieron leer las fotos', String(e));
+      showDialog({ title: 'No se pudieron leer las fotos', message: String(e), glyph: 'x', color: colors.delete });
     } finally {
       loading.current = false;
       setExhausted(pager.current.exhausted);
@@ -117,7 +118,12 @@ export function usePicturinder(enabled: boolean) {
           updateQueue((q) => q.filter((op) => !failed.includes(op)));
           failed.forEach((op) => reviewed.current.delete(op.id));
           storage.saveReviewed(reviewed.current);
-          Alert.alert('No se pudieron mover algunas fotos', `${failed.length} foto(s) no se movieron a su grupo. Volverán a aparecer.`);
+          showDialog({
+            title: 'No se pudieron mover algunas fotos',
+            message: `${failed.length} foto(s) no se movieron a su grupo. Volverán a aparecer.`,
+            glyph: 'x',
+            color: colors.delete,
+          });
         }
         // Si se cancela el borrado, las fotos siguen en la papelera para más tarde.
       } finally {
@@ -240,11 +246,34 @@ export function usePicturinder(enabled: boolean) {
     setStatus(null);
   }, [commitPending, updateQueue, album]);
 
+  /** Seguir ordenando desde una foto concreta (elegida en la galería). */
+  const startFrom = useCallback(
+    (photo: Photo) => {
+      commitPending();
+      // Si estaba esperando en la papelera, se saca de ahí: se vuelve a decidir.
+      updateQueue((q) => q.filter((op) => !(op.kind === 'delete' && op.id === photo.id)));
+      reviewed.current.delete(photo.id);
+      storage.saveReviewed(reviewed.current);
+      pager.current = new PhotoPager(album?.id ?? null, photo);
+      setExhausted(false);
+      setDeck([photo]);
+      setStatus(null);
+    },
+    [commitPending, updateQueue, album, setStatus],
+  );
+
+  const isReviewed = useCallback((id: string) => reviewed.current.has(id), []);
+  const trashIds = new Set(queue.filter((op) => op.kind === 'delete').map((op) => op.id));
+  if (pending?.kind === 'delete') trashIds.add(pending.photo.id);
+
   const trashCount = queue.filter((op) => op.kind === 'delete').length + (pending?.kind === 'delete' ? 1 : 0);
 
   return {
     ready,
     trashCount,
+    trashIds,
+    isReviewed,
+    startFrom,
     emptyTrash,
     restoreTrash,
     album,

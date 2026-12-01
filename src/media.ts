@@ -13,8 +13,22 @@ export class PhotoPager {
   private seenAtCursor = 0;
   exhausted = false;
 
-  /** Sin álbum: todas las fotos del móvil. */
-  constructor(private albumId: string | null = null) {}
+  /**
+   * Sin álbum: todas las fotos del móvil.
+   * Con `from`: empieza justo después de esa foto (la propia foto ya se muestra aparte).
+   */
+  constructor(
+    private albumId: string | null = null,
+    from?: Photo,
+  ) {
+    if (from) {
+      this.seen.add(from.id);
+      if (from.creationTime !== null) {
+        this.cursor = from.creationTime;
+        this.seenAtCursor = 1;
+      }
+    }
+  }
 
   async next(size: number): Promise<Photo[]> {
     if (this.exhausted) return [];
@@ -44,6 +58,16 @@ export class PhotoPager {
     if (fresh.length === 0 && !this.exhausted) this.exhausted = true;
     return fresh;
   }
+}
+
+/** Todas las fotos de una carpeta (o del móvil), de la más reciente a la más antigua. Solo datos ligeros. */
+export async function listAlbumPhotos(albumId: string | null): Promise<Photo[]> {
+  let query = new Query()
+    .eq(AssetField.MEDIA_TYPE, MediaType.IMAGE)
+    .orderBy({ key: AssetField.CREATION_TIME, ascending: false });
+  if (albumId) query = query.album(new Album(albumId));
+  const rows = await query.exeForMetadata();
+  return rows.map((r) => ({ id: r.id, creationTime: r.creationTime }));
 }
 
 const uriCache = new Map<string, Promise<string>>();

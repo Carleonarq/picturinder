@@ -7,13 +7,15 @@ import {
 import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, BackHandler, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { AlbumHome } from './src/AlbumPicker';
+import { DialogHost, showDialog } from './src/dialog';
 import { GroupPicker } from './src/GroupPicker';
 import { LastActionBar } from './src/LastActionBar';
+import { PhotoGrid } from './src/PhotoGrid';
 import { usePhotoPermission } from './src/permissions';
 import { SwipeCard, type SwipeCardHandle } from './src/SwipeCard';
 import { BORDER, colors } from './src/theme';
@@ -25,6 +27,7 @@ export default function App() {
   const [fontsLoaded] = useFonts({ InterTight_600SemiBold, InterTight_700Bold, InterTight_800ExtraBold });
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      <DialogHost />
       <SafeAreaProvider>
         <StatusBar style="dark" />
         <SafeAreaView style={styles.screen}>
@@ -88,15 +91,20 @@ function Swiper() {
   const [picking, setPicking] = useState<Photo | null>(null);
   // Al abrir la app se empieza en la pantalla de inicio, eligiendo carpeta.
   const [home, setHome] = useState(true);
+  const [grid, setGrid] = useState(false);
   // El botón "atrás" de Android vuelve a la pantalla de inicio en vez de cerrar la app.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (grid) {
+        setGrid(false);
+        return true;
+      }
       if (home) return false;
       setHome(true);
       return true;
     });
     return () => sub.remove();
-  }, [home]);
+  }, [home, grid]);
   const current = app.deck[0];
 
   // Cada foto nueva se inclina hacia el lado contrario que la anterior y la tarjeta de
@@ -121,22 +129,30 @@ function Swiper() {
   };
 
   const confirmRestart = () =>
-    Alert.alert('Empezar de nuevo', '¿Volver a mostrar todas las fotos, también las ya revisadas?', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Empezar', onPress: app.restart },
-    ]);
+    showDialog({
+      title: 'Empezar de nuevo',
+      message: '¿Volver a mostrar todas las fotos de esta carpeta, también las que ya has revisado?',
+      glyph: 'reset',
+      color: colors.yellow,
+      buttons: [
+        { label: 'Empezar de nuevo', kind: 'primary', onPress: app.restart },
+        { label: 'Cancelar', kind: 'cancel' },
+      ],
+    });
 
   const confirmTrash = () => {
     const n = app.trashCount;
-    Alert.alert(
-      n === 1 ? '¿Eliminar 1 foto?' : `¿Eliminar ${n} fotos?`,
-      'Se borrarán de la galería del móvil. Si prefieres, puedes recuperarlas para decidir otra vez.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Recuperarlas', onPress: app.restoreTrash },
-        { text: 'Eliminar', style: 'destructive', onPress: app.emptyTrash },
+    showDialog({
+      title: n === 1 ? '¿Eliminar 1 foto?' : `¿Eliminar ${n} fotos?`,
+      message: 'Se borrarán de la galería del móvil. Si prefieres, puedes recuperarlas para decidir otra vez.',
+      glyph: 'trash',
+      color: colors.delete,
+      buttons: [
+        { label: 'Eliminar', kind: 'primary', color: colors.delete, glyph: 'trash', onPress: app.emptyTrash },
+        { label: 'Recuperarlas', kind: 'secondary', glyph: 'undo', onPress: app.restoreTrash },
+        { label: 'Cancelar', kind: 'cancel' },
       ],
-    );
+    });
   };
 
   if (home) {
@@ -148,6 +164,22 @@ function Swiper() {
         onPick={(album) => {
           if ((album?.id ?? null) !== (app.album?.id ?? null)) app.chooseAlbum(album);
           setHome(false);
+        }}
+      />
+    );
+  }
+
+  if (grid) {
+    return (
+      <PhotoGrid
+        album={app.album}
+        currentId={current?.id ?? null}
+        isReviewed={app.isReviewed}
+        trashIds={app.trashIds}
+        onClose={() => setGrid(false)}
+        onPick={(photo) => {
+          app.startFrom(photo);
+          setGrid(false);
         }}
       />
     );
@@ -178,8 +210,8 @@ function Swiper() {
         <Pressable onPress={() => setHome(true)} hitSlop={8} style={styles.headerBtn} accessibilityLabel="Cambiar de carpeta">
           <Glyph name="folder" size={22} />
         </Pressable>
-        <Pressable onPress={confirmRestart} hitSlop={12} style={styles.headerBtn}>
-          <Glyph name="reset" size={22} />
+        <Pressable onPress={() => setGrid(true)} hitSlop={8} style={styles.headerBtn} accessibilityLabel="Ver la galería">
+          <Glyph name="grid" size={22} />
         </Pressable>
       </View>
 

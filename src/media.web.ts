@@ -13,11 +13,15 @@ const DEMO = [
 
 export class PhotoPager {
   exhausted = false;
-  constructor(private albumId: string | null = null) {}
+  constructor(
+    private albumId: string | null = null,
+    private from?: Photo,
+  ) {}
   async next(_size: number): Promise<Photo[]> {
     this.exhausted = true;
-    const all = DEMO.map((_, i) => ({ id: String(i), creationTime: i }));
-    return this.albumId ? all.filter((_, i) => i % 2 === Number(this.albumId) % 2) : all;
+    const all = demoPhotos(this.albumId);
+    const start = this.from ? all.findIndex((p) => p.id === this.from!.id) + 1 : 0;
+    return all.slice(start);
   }
 }
 
@@ -41,4 +45,13 @@ export async function listAlbums(): Promise<(AlbumRef & { count: number })[]> {
     { id: '3', title: 'WhatsApp Images', count: 1210 },
     { id: '4', title: 'Viajes', count: 86 },
   ];
+}
+
+function demoPhotos(albumId: string | null): Photo[] {
+  const all = DEMO.map((_, i) => ({ id: String(i), creationTime: DEMO.length - i }));
+  return albumId ? all.filter((_, i) => i % 2 === Number(albumId) % 2) : all;
+}
+
+export async function listAlbumPhotos(albumId: string | null): Promise<Photo[]> {
+  return demoPhotos(albumId);
 }
