@@ -1,6 +1,8 @@
-# PICTURINDER
+# Zasca (antes Picturinder)
 
-Ordena tus fotos como en Tinder: una foto cada vez y un gesto para decidir.
+Ordena tus **fotos** y tu **correo de Gmail** con un gesto: una tarjeta cada vez y ¡zasca!, decidido.
+
+> El identificador interno sigue siendo `com.picturinder.app` (y el proyecto de Expo `picturinder`) para que se instale encima de la versión anterior sin perder nada.
 
 | Gesto | Qué hace |
 |---|---|
@@ -73,3 +75,18 @@ src/theme.ts            Colores y tipografía (Inter Tight)
 src/*.web.ts            Solo para la vista previa en el navegador
 assets/                 Icono (foto + mano con el dedo)
 ```
+
+
+## Modo Correo (Gmail): configuración en Google Cloud
+
+Para que Zasca pueda entrar en tu Gmail, Google necesita saber que la app es tuya (una sola vez):
+
+1. Huella SHA-1 de la app: `npx.cmd eas-cli@latest credentials -p android` → perfil *preview* → copia **SHA1 Fingerprint**.
+2. En console.cloud.google.com: crea un proyecto (por ejemplo «Zasca»).
+3. *APIs y servicios → Biblioteca*: activa **Gmail API**.
+4. *Google Auth Platform* (pantalla de consentimiento): tipo **Externo**, nombre «Zasca», tu email; en *Público* deja la app en **Prueba** y añade tu Gmail como **usuario de prueba**.
+5. *Clientes → Crear cliente*: tipo **Android**, paquete `com.picturinder.app` y la **SHA-1** del paso 1.
+6. Vuelve a compilar la app (`eas build`). Al pulsar «Conectar con Gmail» saldrá el aviso de «app no verificada»: es normal en modo prueba → *Continuar*.
+
+En modo prueba Google puede pedir volver a iniciar sesión cada 7 días.
+Lo que se elimina va a la **Papelera de Gmail** (30 días para recuperarlo); Zasca nunca borra para siempre.

@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useEffect, useImperativeHandle, useState, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useState, type ReactNode, type Ref } from 'react';
 import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
@@ -23,7 +23,8 @@ const VELOCITY = 900; // o un gesto rápido
 export type SwipeCardHandle = { swipe: (dir: SwipeDirection) => void };
 
 type Props = {
-  photo: Photo;
+  /** Lo que se ve dentro de la tarjeta (una foto, un correo…). */
+  children: ReactNode;
   /** Nombre del último grupo, para la etiqueta de "arriba". */
   upLabel: string | null;
   /** Giro de reposo de la tarjeta, en grados (se alterna de una foto a otra). */
@@ -62,7 +63,7 @@ export function PhotoView({ photo }: { photo: Photo }) {
   );
 }
 
-export function SwipeCard({ photo, upLabel, onSwipe, ref, tilt = 0 }: Props) {
+export function SwipeCard({ children, upLabel, onSwipe, ref, tilt = 0 }: Props) {
   const { width, height } = useWindowDimensions();
   const tx = useSharedValue(0);
   const ty = useSharedValue(0);
@@ -151,7 +152,7 @@ export function SwipeCard({ photo, upLabel, onSwipe, ref, tilt = 0 }: Props) {
   return (
     <GestureDetector gesture={pan}>
       <Animated.View style={[styles.card, cardStyle]}>
-        <PhotoView photo={photo} />
+        {children}
         <Stamp style={keepStyle} {...ACTIONS.keep} />
         <Stamp style={deleteStyle} {...ACTIONS.delete} />
         <Stamp style={groupStyle} {...ACTIONS.group} label="Elegir grupo" />

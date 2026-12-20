@@ -9,18 +9,17 @@ import { ACTIONS, Glyph, Txt, type GlyphName } from './ui';
 /** Tiempo para deshacer; después el aviso desaparece. */
 export const UNDO_MS = 3000;
 
-function describe(status: Status): { glyph: GlyphName; text: string; color: string } {
+function describe(status: Status, fem: boolean): { glyph: GlyphName; text: string; color: string } {
+  const end = fem ? 'a' : 'o';
   switch (status.kind) {
     case 'keep':
-      return { ...ACTIONS.keep, text: 'Guardada' };
+      return { ...ACTIONS.keep, text: `Guardad${end}` };
     case 'delete':
-      return { ...ACTIONS.delete, text: 'Borrada' };
+      return { ...ACTIONS.delete, text: `A la papelera` };
     case 'group':
       return { ...ACTIONS.group, text: `En «${status.group}»` };
     case 'undo':
       return { glyph: 'undo', color: colors.undo, text: 'Deshecho' };
-    case 'applied':
-      return { glyph: 'check', color: colors.yellow, text: `${status.count} cambios aplicados` };
   }
 }
 
@@ -29,10 +28,12 @@ type Props = {
   /** Si hay algo que se pueda deshacer todavía. */
   canUndo: boolean;
   onUndo: () => void;
+  /** "Guardada" (foto) o "Guardado" (correo). */
+  fem?: boolean;
 };
 
-/** Qué ha pasado con la última foto + DESHACER durante 5 segundos. */
-export function LastActionBar({ status, canUndo, onUndo }: Props) {
+/** Qué ha pasado con la última tarjeta + DESHACER durante unos segundos. */
+export function LastActionBar({ status, canUndo, onUndo, fem = true }: Props) {
   const progress = useSharedValue(0);
 
   useEffect(() => {
@@ -48,7 +49,7 @@ export function LastActionBar({ status, canUndo, onUndo }: Props) {
 
   if (!status) return null;
 
-  const { glyph, text, color } = describe(status);
+  const { glyph, text, color } = describe(status, fem);
   return (
     <View style={styles.bar}>
       <View style={[styles.icon, { backgroundColor: color }]}>

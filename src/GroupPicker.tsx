@@ -10,7 +10,6 @@ import {
   View,
 } from 'react-native';
 
-import { listAlbumTitles } from './media';
 import { BORDER, colors, fonts, tileColor } from './theme';
 import { Glyph, Txt } from './ui';
 
@@ -20,19 +19,21 @@ type Props = {
   recentGroups: string[];
   onPick: (group: string) => void;
   onCancel: () => void;
+  /** Nombres de los grupos que ya existen (álbumes del móvil o etiquetas de Gmail). */
+  loadNames: () => Promise<string[]>;
 };
 
-export function GroupPicker({ visible, recentGroups, onPick, onCancel }: Props) {
+export function GroupPicker({ visible, recentGroups, onPick, onCancel, loadNames }: Props) {
   const [albums, setAlbums] = useState<string[]>([]);
   const [name, setName] = useState('');
 
   useEffect(() => {
     if (!visible) return;
     setName('');
-    listAlbumTitles()
+    loadNames()
       .then(setAlbums)
       .catch(() => setAlbums([]));
-  }, [visible]);
+  }, [visible, loadNames]);
 
   const groups = useMemo(() => {
     const recent = new Set(recentGroups);

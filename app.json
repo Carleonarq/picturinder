@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "PICTURINDER",
+    "name": "Zasca",
     "slug": "picturinder",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -36,15 +36,16 @@
       [
         "expo-media-library",
         {
-          "photosPermission": "PICTURINDER necesita acceder a tus fotos para que puedas guardarlas, borrarlas u ordenarlas en grupos.",
-          "savePhotosPermission": "PICTURINDER necesita permiso para guardar tus fotos en grupos (álbumes).",
+          "photosPermission": "Zasca necesita acceder a tus fotos para que puedas guardarlas, borrarlas u ordenarlas en grupos.",
+          "savePhotosPermission": "Zasca necesita permiso para guardar tus fotos en grupos (álbumes).",
           "granularPermissions": [
             "photo"
           ]
         }
       ],
       "expo-image",
-      "expo-font"
+      "expo-font",
+      "@react-native-google-signin/google-signin"
     ]
   }
 }
